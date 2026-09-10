@@ -6,16 +6,8 @@ namespace WebToTable.Controllers
 {
     public class CustomerController : Controller
     {
-        private readonly string _storageAccountConnectionString;
-            private readonly string _tableName = "customers";
-        private readonly TableClient _tableClient;
-
-        public CustomerController(IConfiguration configuration)
-        {
-            _storageAccountConnectionString = configuration["AzureStorage:ConnectionString"];
-            _tableClient = new TableClient(_storageAccountConnectionString, _tableName);
-            _tableClient.CreateIfNotExists();
-        }
+        private readonly IConfiguration configuration;
+        public CustomerController(IConfiguration configuration) { this.configuration = configuration; }
 
         public IActionResult Create()
         {
@@ -27,7 +19,9 @@ namespace WebToTable.Controllers
         {
             if (ModelState.IsValid)
             {
-                await _tableClient.AddEntityAsync(customer);
+                var table = new TableClient(StorageSettings.Require(configuration, "ConnectionString"), StorageSettings.Require(configuration, "TableName"));
+                await table.CreateIfNotExistsAsync();
+                await table.AddEntityAsync(customer);
                 return RedirectToAction(nameof(Success));
             }
             return View(customer);
